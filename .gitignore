@@ -1,0 +1,22 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local settings, logs, models and exports
+.env
+.env.*
+*.log
+.cache/
+models/
+transcript*.txt
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

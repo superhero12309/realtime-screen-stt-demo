@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Live Screen STT · Demo</title>
+  <style>
+    :root {color-scheme:dark;--bg:#0b1120;--surface:#151f32;--surface2:#202e45;--line:#30405a;--text:#e6edf6;--muted:#9baec5;--teal:#49d6ae;--purple:#9e9af7}
+    * {box-sizing:border-box} body {background:radial-gradient(ellipse at 25% 0%,#182a43,var(--bg) 60%);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;margin:0;min-height:100vh}
+    .shell {max-width:1160px;margin:auto;padding:27px 20px 40px}.header {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+    h1 {font-size:1.55rem;margin:0 0 7px} h2 {font-size:1rem;margin:0 0 14px} p {margin:0;color:var(--muted);font-size:.9rem;line-height:1.6}
+    .tag {font-size:.75rem;font-weight:700;color:var(--teal);background:#1e3a3c;border:1px solid #356563;border-radius:100px;padding:8px 12px}
+    .layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);gap:18px}
+    .panel {background:rgba(21,31,50,.95);border:1px solid var(--line);border-radius:16px;padding:18px}
+    .video {aspect-ratio:16/9;position:relative;border-radius:10px;overflow:hidden;background:#080c15;display:flex;align-items:center;justify-content:center}
+    video {width:100%;height:100%;object-fit:contain;display:none}
+    #placeholder {text-align:center;color:var(--muted);padding:25px;font-size:.92rem}#placeholder span{display:block;font-size:3.2rem;margin-bottom:9px;opacity:.75}
+    .subtitles {position:absolute;bottom:22px;left:6%;width:88%;padding:9px 14px;background:rgba(0,0,0,.72);border-radius:7px;text-align:center;font-weight:600;font-size:clamp(.9rem,2.2vw,1.28rem);line-height:1.55;text-shadow:0 1px 1px #000;display:none;max-height:35%;overflow:hidden}
+    .subtitles .original {color:#f4f7ff;font-size:.79em;opacity:.85;font-weight:400;display:block}.subtitles .translated{display:block;color:#fff}
+    .controlrow {display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+    button, select {font:inherit;border-radius:9px;border:1px solid var(--line);padding:11px 13px;background:var(--surface2);color:var(--text)}
+    button {cursor:pointer;font-size:.88rem;font-weight:650;transition:background .15s,border-color .15s}button:hover:not(:disabled){background:#31445f}button:disabled{opacity:.4;cursor:not-allowed}
+    button.primary {background:#149c82;border-color:#27bea0;color:#fff}button.primary:hover:not(:disabled){background:#0f806d}button.danger {border-color:#8c515a;color:#ffb2b5}
+    label {font-size:.83rem;color:var(--muted);font-weight:600;display:block;margin-bottom:7px}
+    select {width:100%;font-size:.85rem;cursor:pointer;min-height:42px}
+    .selectgrid {display:grid;grid-template-columns:1fr 1fr;gap:12px}.fieldset{margin-bottom:15px}
+    .check {display:flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--text);font-size:.84rem}.check input{accent-color:var(--teal);width:16px;height:16px}
+    .mini {font-size:.79rem;color:var(--muted);line-height:1.55;margin-top:9px}.notice {background:#1b3240;border:1px solid #376074;border-radius:10px;padding:11px 12px;font-size:.8rem;line-height:1.55;color:#bfe3eb}
+    .status {display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);margin-top:13px;min-height:21px;word-break:break-word}
+    .dot {width:8px;height:8px;border-radius:100%;background:#75859d;flex-shrink:0}.dot.active{background:#38deb2;box-shadow:0 0 11px #38deb28a}.dot.error{background:#ff7777}
+    .transcript-panel{margin-top:18px}.transcript-head{display:flex;justify-content:space-between;align-items:center;gap:14px}.transcript-list {height:260px;overflow:auto;padding:4px 3px}
+    .entry {display:grid;grid-template-columns:72px 1fr;gap:12px;border-bottom:1px solid #27364c;padding:13px 4px}.entry .time{color:#7e96af;font-size:.79rem;font-variant-numeric:tabular-nums}
+    .entry .text{line-height:1.55;font-size:.93rem;overflow-wrap:anywhere}.entry .translation{margin-top:5px;color:#86e8d5;font-weight:600}.entry .lang {margin-left:7px;color:#95a2c6;font-size:.73rem}
+    .empty{text-align:center;padding:60px 12px;color:var(--muted);font-size:.91rem}.smallbtn{font-size:.77rem;padding:8px 10px}
+    footer{color:#8094ad;font-size:.76rem;margin-top:15px;line-height:1.5}
+    @media(max-width:820px){.layout{grid-template-columns:1fr}.header{align-items:start}.shell{padding:18px 11px}.selectgrid{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="header">
+    <div><h1>✦ Live Screen Speech-to-Text</h1><p>Share tab/màn hình hoặc micro → nhận diện giọng nói → phụ đề và bản dịch trực tiếp</p></div>
+    <div class="tag" id="modeTag">LOCAL DEMO</div>
+  </header>
+  <div class="layout">
+    <section class="panel">
+      <h2>① Màn hình chia sẻ & phụ đề</h2>
+      <div class="video">
+        <video id="video" autoplay muted playsinline></video>
+        <div id="placeholder"><span>▣</span>Chọn chia sẻ tab chứa video hoặc sử dụng microphone.<br>Video sẽ hiển thị tại đây.</div>
+        <div class="subtitles" id="subtitles"><span id="captionOriginal" class="original"></span><span id="captionTranslated" class="translated"></span></div>
+      </div>
+      <div class="controlrow">
+        <button class="primary" id="startScreen">▣ Chia sẻ tab / màn hình</button>
+        <button id="startMic">🎙 Dùng microphone</button>
+        <button class="danger" id="stop" disabled>■ Dừng</button>
+      </div>
+      <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Chưa bắt đầu</span></div>
+      <p class="mini">Để thu tiếng của video trên Chrome/Edge, nên chọn <strong>Chrome Tab</strong> và bật <strong>Share tab audio</strong>. Chia sẻ toàn màn hình không phải lúc nào cũng thu được âm thanh.</p>
+    </section>
+    <aside class="panel">
+      <h2>② Cài đặt nhận diện</h2>
+      <div class="fieldset"><label for="sourceLang">Ngôn ngữ người nói</label>
+        <select id="sourceLang"><option value="auto">Tự phát hiện (Auto)</option><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="fr">Français</option><option value="es">Español</option></select>
+      </div>
+      <div class="fieldset"><label for="targetLang">Phụ đề đầu ra</label>
+        <select id="targetLang"><option value="original">Giữ nguyên ngôn ngữ gốc</option><option value="vi">Dịch sang tiếng Việt</option><option value="en">Translate to English</option><option value="ja">日本語に翻訳</option><option value="ko">한국어로 번역</option><option value="zh-CN">翻译成中文</option><option value="fr">Traduire en français</option><option value="es">Traducir al español</option></select>
+      </div>
+      <label class="check"><input id="energyGate" type="checkbox" checked> Bỏ qua audio rất nhỏ (energy gate)</label>
+      <div class="notice">🔒 Whisper xử lý audio trên máy chạy server. Nếu bật dịch, <strong>văn bản</strong> sẽ được gửi đến dịch vụ Google Translate không chính thức qua <code>deep-translator</code> (cần Internet). Không gửi video.</div>
+      <p class="mini">Đây là demo STT + dịch; <strong>chưa gán Speaker 1/2</strong>. Không dùng với cuộc họp nhạy cảm khi bật dịch trực tuyến.</p>
+    </aside>
+  </div>
+  <section class="panel transcript-panel">
+    <div class="transcript-head"><h2>③ Transcript</h2><div><button class="smallbtn" id="copy">Sao chép</button> <button class="smallbtn" id="download">Tải TXT</button> <button class="smallbtn" id="clear">Xóa</button></div></div>
+    <div class="transcript-list" id="transcriptList"><div class="empty" id="empty">Transcript xuất hiện sau mỗi nhịp ngắt lời (~0,5 giây) và thời gian nhận diện. Lần đầu cần nạp Whisper.</div></div>
+  </section>
+  <footer>Gợi ý: Mở YouTube ở tab khác → nhấn “Chia sẻ tab / màn hình” → chọn tab YouTube → bật “Share tab audio”. Chỉ chạy ở localhost hoặc HTTPS. Trễ phụ thuộc độ dài chunk và tốc độ máy.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let mediaStream = null, context = null, worklet = null, sourceNode = null, sinkNode = null;
+  let socket = null, pending = [], pendingSamples = 0, running = false, stopping = false;
+  let entries = [];
+  const entryViews = new Map();
+  let captionId = null;
+  const WEB_SAMPLE_RATE_FALLBACK = 48000;
+
+  function showStatus(message, kind = '') {
+    $('statusText').textContent = message;
+    $('statusDot').className = 'dot ' + kind;
+  }
+  function setButtons(active) {
+    $('startScreen').disabled = active;
+    $('startMic').disabled = active;
+    $('stop').disabled = !active;
+  }
+  const mmss = x => {
+    const s = Math.max(0, Math.floor(x || 0));
+    return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+  };
+  function socketConfig(type = 'config') {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({type,
+      sample_rate: context ? Math.round(context.sampleRate) : WEB_SAMPLE_RATE_FALLBACK,
+      source_language: $('sourceLang').value,
+      target_language: $('targetLang').value,
+      energy_gate: $('energyGate').checked}));
+  }
+  function renderSegment(item) {
+    entries.push(item);
+    const list = $('transcriptList');
+    if ($('empty')) $('empty').remove();
+    const row = document.createElement('div');row.className = 'entry';
+    const time = document.createElement('div');time.className='time';time.textContent = mmss(item.start);
+    const body = document.createElement('div');body.className='text';
+    const original = document.createElement('div');original.textContent = item.text;
+    const lang = document.createElement('span');lang.className = 'lang';lang.textContent = item.language || '';
+    original.appendChild(lang);body.appendChild(original);
+    const translated = document.createElement('div');translated.className='translation';body.appendChild(translated);
+    entryViews.set(item.id, {item, translated});
+    captionId = item.id;
+    row.append(time,body);list.appendChild(row);list.scrollTop=list.scrollHeight;
+    updateTranslation(item);
+  }
+  function updateTranslation(update) {
+    const view = entryViews.get(update.id);
+    if (!view) return;
+    Object.assign(view.item, update);
+    const item = view.item;
+    view.translated.textContent = item.translation_error || item.translation || (item.target !== 'original' ? 'Đang dịch…' : '');
+    view.translated.style.color = item.translation_error ? '#ffb2b5' : '';
+    if (item.translation_error) showStatus(item.translation_error, 'error');
+    if (captionId !== item.id) return;
+    $('subtitles').style.display='block';
+    $('captionOriginal').textContent=(item.translation && item.target!=='original') ? item.text : '';
+    $('captionTranslated').textContent = item.translation || item.text;
+  }
+  function handleMessage(event) {
+    const data = JSON.parse(event.data);
+    if (data.type === 'ready') showStatus(data.mock ? 'Chế độ MOCK: phụ đề không phải từ audio thật' : 'Đã kết nối. Đang thu audio...', 'active');
+    if (data.type === 'status') showStatus(data.message || 'Đang xử lý...', 'active');
+    if (data.type === 'warning') showStatus(data.message || 'Đang chậm', 'error');
+    if (data.type === 'error') showStatus(data.message || 'Lỗi xử lý', 'error');
+    if (data.type === 'segment') renderSegment(data);
+    if (data.type === 'translation') updateTranslation(data);
+    if (data.type === 'finished') { showStatus('Đã dừng. Có thể xuất transcript.'); stopping=false;setButtons(false);if(socket)socket.close(); }
+  }
+  async function connect() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    socket = new WebSocket(proto + '//' + location.host + '/ws');
+    const currentSocket = socket;
+    socket.onmessage = event => {if(socket === currentSocket) handleMessage(event);};
+    await new Promise((resolve, reject) => {
+      socket.onopen = resolve; socket.onerror = () => reject(new Error('Không kết nối được WebSocket'));
+    });
+    socket.onclose = () => {
+      if(socket !== currentSocket) return;
+      if(running && !stopping) {stopCapture(false);showStatus('WebSocket bị ngắt', 'error');}
+      else {stopping=false;setButtons(false);}
+    };
+  }
+  function transmitPCM(samples) {
+    pending.push(samples);pendingSamples+=samples.length;
+    // Short packets let the server detect pauses without another 0.4s delay.
+    const threshold = Math.floor(context.sampleRate * 0.1);
+    if (pendingSamples < threshold) return;
+    flushPCM();
+  }
+  function flushPCM() {
+    if (!pendingSamples) return;
+    const buffer = new Float32Array(pendingSamples);let offset = 0;
+    for (const block of pending) {buffer.set(block,offset);offset += block.length;}
+    pending = []; pendingSamples=0;
+    if (socket && socket.readyState===WebSocket.OPEN) {
+      // Protect the browser from unbounded WebSocket buffering.
+      if(socket.bufferedAmount > 4_000_000) {showStatus('Kết nối quá chậm, bỏ một audio packet', 'error');return;}
+      socket.send(buffer.buffer);
+    }
+  }
+  async function start(mode) {
+    if (running || stopping) return;
+    stopping = false;
+    entryViews.clear();captionId = null;
+    try {
+      showStatus('Đang xin quyền truy cập âm thanh / màn hình...');
+      if (mode === 'screen') {
+        mediaStream = await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,systemAudio:'include'});
+        if (!mediaStream.getAudioTracks().length) {
+          for (const track of mediaStream.getTracks()) track.stop();
+          mediaStream = null;
+          throw new Error('Nguồn chia sẻ không có audio track. Hãy chọn Chrome Tab và bật Share tab audio.');
+        }
+        $('video').srcObject = mediaStream;
+        $('video').style.display = 'block';
+        $('placeholder').style.display = 'none';
+      } else {
+        mediaStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+      }
+      const track = mediaStream.getVideoTracks()[0];
+      if(track) track.onended = () => stopCapture();
+      context = new AudioContext();
+      await context.audioWorklet.addModule('/static/audio-worklet.js');
+      await context.resume();
+      sourceNode = context.createMediaStreamSource(mediaStream);
+      worklet = new AudioWorkletNode(context, 'capture-pcm');
+      worklet.port.onmessage = event => {
+        if(!running || stopping) return;
+        transmitPCM(event.data);
+      };
+      // Zero gain keeps processor active but doesn't play duplicate sound.
+      sinkNode = context.createGain();sinkNode.gain.value = 0;
+      sourceNode.connect(worklet); worklet.connect(sinkNode); sinkNode.connect(context.destination);
+      await connect();
+      running = true;
+      setButtons(true);
+      socketConfig();
+      showStatus('Đang thu âm. Phát video / nói vào micro để kiểm tra.', 'active');
+    } catch(err) {
+      await stopCapture(false);
+      showStatus('Không thể bắt đầu: ' + (err?.message || err), 'error');
+    }
+  }
+  async function stopCapture(sendStop=true) {
+    if (stopping) return;
+    stopping = true;
+    flushPCM();
+    running=false;
+    $('stop').disabled = true;
+    for (const track of (mediaStream?.getTracks() || [])) track.stop();
+    mediaStream=null;
+    try{sourceNode?.disconnect();worklet?.disconnect();sinkNode?.disconnect();await context?.close();}catch(_){ }
+    context=null;worklet=null;sourceNode=null;sinkNode=null;
+    $('video').pause();$('video').srcObject=null;$('video').style.display='none';$('placeholder').style.display='block';
+    if (socket && socket.readyState===WebSocket.OPEN && sendStop) {
+      socket.send(JSON.stringify({type:'stop'}));
+      showStatus('Đang xử lý audio cuối...', 'active');
+    } else {if(socket)socket.close();stopping=false;setButtons(false);showStatus('Đã dừng');}
+  }
+  $('startScreen').addEventListener('click',()=>start('screen'));
+  $('startMic').addEventListener('click',()=>start('mic'));
+  $('stop').addEventListener('click',()=>stopCapture());
+  for (const id of ['sourceLang','targetLang','energyGate']) $(id).addEventListener('change',()=>socketConfig('update'));
+  $('copy').addEventListener('click',async()=>{
+    const text=entries.map(x=>`[${mmss(x.start)}] ${x.text}${x.translation?'\n    → '+x.translation:''}`).join('\n');
+    try{await navigator.clipboard.writeText(text);showStatus('Đã sao chép transcript');}catch(e){showStatus('Không sao chép được: '+e.message,'error');}
+  });
+  $('download').addEventListener('click',()=>{
+    const text=entries.map(x=>`[${mmss(x.start)}] ${x.text}${x.translation?'\n    → '+x.translation:''}`).join('\n');
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='transcript.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  });
+  $('clear').addEventListener('click',()=>{entries=[];entryViews.clear();captionId=null;$('transcriptList').innerHTML='<div class="empty" id="empty">Transcript đã được xóa khỏi giao diện.</div>';$('subtitles').style.display='none';});
+  fetch('/health').then(r=>r.json()).then(data=>{if(data.mock){$('modeTag').textContent='MOCK — TEST UI';$('modeTag').style.color='#ffbb79';}}).catch(()=>{});
+  window.addEventListener('beforeunload',()=>{for(const track of(mediaStream?.getTracks()||[])) track.stop();socket?.close();});
+})();
+</script>
+</body>
+</html>
